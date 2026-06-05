@@ -6,14 +6,15 @@ import glob as glob
 import dask.array as da
 import dask.bag as db
 import dask
+import sys
 from dask.distributed import Client, get_client, progress
 
 # ┌────────────────────────────────────────────────────────────────────────────┐
 # │                           USER CONFIG STARTS HERE                          │
 # └────────────────────────────────────────────────────────────────────────────┘
-INPUT_DIR       = "/ec/res4/scratch/swe7088/deode/osm_pgd_ddh_CY49t2_HARMONIE_AROME_LES_input_Paris_200m_linear_20230820/archive/2023/08/20/12/mbr000/"
+INPUT_DIR       = "/ec/res4/scratch/swe7088/deode/DDH_Paris_500m_linear_with_mf_pgdCY49t2_HARMONIE_AROME_Paris_200m_linear_20230820/archive/2023/08/20/18/mbr000/"
 PATTERN         = 'DHFDLDEOD*s'
-OUTPUT_FILE     = "/perm/swe7088/dask_test_out.zarr"
+OUTPUT_FILE     = "/perm/swe7088/NewCascade_Harmonie_Arome_200_v1.zarr"
 ARTICLE_LIST    = "ddh_article_list2"
 NWORKER         = 32
 BATCH_SIZE      = 100
@@ -88,8 +89,8 @@ def read_DDH_data(path, articles, n_levels, n_domains):
         text=True,
         check=True)
 
-        data[i, :,:] = (np.fromstring(result_article.stdout, sep ='\n')
-                .reshape(n_domains,n_levels).transpose())
+        data[i] = (np.fromstring(result_article.stdout, sep ='\n')
+                .reshape(n_levels,n_domains,order='F'))
     return data
 
 
@@ -101,6 +102,27 @@ def read_batch(files, articles, n_levels, n_domains):
 
     return np.stack(data_batch, axis=0)
 
+def check_list(artilces, fasta_path):
+    result = subprocess.run([ "lfalaf",
+        str(fasta_path)],
+        capture_output=True,
+        text=True,
+        check=True)
+
+    result = result.stdout.split('\n')[1:]
+    klist = [rk[31:] for rk in result]
+
+    flag = True
+    for article in articles:
+        if article not in klist:
+            print(f'ERROR [check_list]: Article {article} not valid')
+            flag = False
+
+    return flag
+
+
+
+
 
 if __name__ == "__main__":
 
@@ -109,14 +131,20 @@ if __name__ == "__main__":
 
     file_list = sorted(glob.glob(INPUT_DIR + PATTERN))
 
+
+
+
     n_times = len(file_list)
     print(f'\n\n-------------------------INFO------------------------------')
     print(f'Found {n_times} DDH files')
-
-    # 2. Parse no. of files and domains
-
     n_levels, n_domains = read_file_nd(file_list[0])
     print(f'DDH files contain {n_domains} domains, of {n_levels} levels')
+
+    print(f'Checking article list \"{ARTICLE_LIST}\" ...')
+    if not check_list(articles, file_list[1]):
+        print('Exiting')
+        print(f'-----------------------------------------------------------')
+        sys.exit(0)
     print(f'-----------------------------------------------------------')
 
 

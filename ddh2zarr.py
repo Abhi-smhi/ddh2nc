@@ -5,20 +5,20 @@ import numpy as np
 import glob as glob
 import dask.array as da
 import dask.bag as db
-import dask
+import dask as dask
 import sys
 from dask.distributed import Client, get_client, progress
 
 # ┌────────────────────────────────────────────────────────────────────────────┐
 # │                           USER CONFIG STARTS HERE                          │
 # └────────────────────────────────────────────────────────────────────────────┘
-INPUT_DIR       = "/ec/res4/scratch/swe7088/deode/DDH_Paris_500m_linear_with_mf_pgdCY49t2_HARMONIE_AROME_Paris_200m_linear_20230820/archive/2023/08/20/18/mbr000/"
-PATTERN         = 'DHFDLDEOD*s'
-OUTPUT_FILE     = "/perm/swe7088/NewCascade_Harmonie_Arome_200_v1.zarr"
-ARTICLE_LIST    = "ddh_article_list2"
-NWORKER         = 32
-BATCH_SIZE      = 100
-MEMLIMIT        = '32GB'
+INPUT_DIR = "your dir"
+PATTERN = 'DHFDLDEOD*s'
+OUTPUT_FILE = "output.zarr"
+ARTICLE_LIST = "ddh_article_list2"
+NWORKER = 32
+BATCH_SIZE = 200
+MEMLIMIT = '32GB'
 # ┌────────────────────────────────────────────────────────────────────────────┐
 # │                           USER CONFIG ENDS HERE                            │
 # └────────────────────────────────────────────────────────────────────────────┘
@@ -33,19 +33,14 @@ def read_file_T(fasta_path):
     return:
     time: (np.datetime64) Validity
     '''
-
     try:
-        result = subprocess.run([ "ddhr", '-b', '-es',
-            str(fasta_path)
-            ],
-            capture_output=True,
-            text=True,
-            check=True)
+        result = subprocess.run(["ddhr", '-b', '-es', str(fasta_path)],
+                                capture_output=True, text=True, check=True)
 
         result = result.stdout
         start = result[0:10] + 'T' + result[11:16]
-        D = np.fromstring(result[17:], sep='\n')[0] # Duration in s
-        time = np.datetime64(start, 's') + int(D)
+        Dnd = np.fromstring(result[17:], sep='\n')[0] # Duration in s
+        time = np.datetime64(start, 's') + np.timedelta64(int(Dnd), 's')
 
         return time
     except:
@@ -59,38 +54,26 @@ def read_file_nd(fasta_path):
     fasta_path: (str) DDH file path
 
     return:
-    n: (int) no. of levels
-    d: (int) no. of domains
+    numLevel: (int) no. of levels
+    numDomain: (int) no. of domains
 
     '''
-
-    result = subprocess.run([ "ddhr", '-d', '-n',
-        str(fasta_path)
-        ],
-        capture_output=True,
-        text=True,
-        check=True)
+    result = subprocess.run(["ddhr", '-d', '-n', str(fasta_path)],
+                            capture_output=True, text=True, check=True)
 
     Dnd = np.fromstring(result.stdout, sep='\n')
-    d = int(Dnd[0]) # no. of domains
-    n = int(Dnd[1]) # no. of levels
+    numDomain = int(Dnd[0])
+    numLevel = int(Dnd[1])
 
-    return n, d
+    return numLevel, numDomain
 
 def read_DDH_data(path, articles, n_levels, n_domains):
     data = np.zeros([len(articles), n_levels, n_domains])
     for i, article in enumerate(articles):
-        result_article = subprocess.run([
-           "lfac",
-           str(path),
-           article
-        ],
-        capture_output=True,
-        text=True,
-        check=True)
-
-        data[i] = (np.fromstring(result_article.stdout, sep ='\n')
-                .reshape(n_levels,n_domains,order='F'))
+        result_article = subprocess.run(["lfac", str(path), article],
+                                        capture_output=True, text=True, check=True)
+        data[i] = (np.fromstring(result_article.stdout, sep='\n').
+                   reshape(n_levels, n_domains, order='F'))
     return data
 
 
@@ -102,12 +85,9 @@ def read_batch(files, articles, n_levels, n_domains):
 
     return np.stack(data_batch, axis=0)
 
-def check_list(artilces, fasta_path):
-    result = subprocess.run([ "lfalaf",
-        str(fasta_path)],
-        capture_output=True,
-        text=True,
-        check=True)
+def check_list(articles, fasta_path):
+    result = subprocess.run(["lfalaf", str(fasta_path)],
+                            capture_output=True, text=True, check=True)
 
     result = result.stdout.split('\n')[1:]
     klist = [rk[31:] for rk in result]
@@ -117,21 +97,14 @@ def check_list(artilces, fasta_path):
         if article not in klist:
             print(f'ERROR [check_list]: Article {article} not valid')
             flag = False
-
     return flag
-
-
-
-
 
 if __name__ == "__main__":
 
     with open(ARTICLE_LIST) as file:
         articles = [line.rstrip() for line in file]
 
-    file_list = sorted(glob.glob(INPUT_DIR + PATTERN))
-
-
+    file_list = sorted(glob.glob(INPUT_DIR +'/'+ PATTERN))
 
 
     n_times = len(file_list)
@@ -169,11 +142,8 @@ if __name__ == "__main__":
 
         for batch in file_batches:
             current_shape = (len(batch), len(articles), n_levels, n_domains)
-
-            d_part  = dask.delayed(read_batch)(batch, articles_future, n_levels, n_domains)
-
+            d_part = dask.delayed(read_batch)(batch, articles_future, n_levels, n_domains)
             b_array = da.from_delayed(d_part, shape=current_shape, dtype='float64')
-
             lazy_batches.append(b_array)
 
         print(f'[Dask] Reading data in {len(file_batches)} batches')
@@ -181,16 +151,15 @@ if __name__ == "__main__":
 
         print(f'[xarray] Creating data array')
         d_array = xr.DataArray(
-                data=da_stack,
-                dims = ['time', 'article', 'level', 'domain'],
-                coords = {
-                    'time': actual_times,
+            data=da_stack,
+            dims=['time', 'article', 'level', 'domain'],
+            coords={'time': actual_times,
                     'article': articles,
                     'level': np.arange(n_levels) + 1,
                     'domain': np.arange(n_domains) + 1,
-                    }
+                   }
+            )
 
-                )
         print(f'[xarray] Datasets for each article')
         ds = d_array.to_dataset(dim='article')
 
@@ -203,5 +172,3 @@ if __name__ == "__main__":
         print(f'[Dask] Writing completed in {duration} seconds')
 
         print(f'[Dask] Done, closing dask client')
-
-

@@ -1,0 +1,25 @@
+# pyproject.toml
+[project]
+  name = "ddh2zarr"
+  version = "0.1.0"
+  requires-python = ">=3.12,<3.14"
+  dependencies = [
+      "dask",
+      "dask[distributed]",
+      "xarray",
+      "numpy",
+      "zarr",
+      "ipywidgets",
+      "bokeh",
+  #   "dask-labextension",
+  ]
+
+[tool.uv]
+package = false             # just an environment, not a package to build
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
+
+

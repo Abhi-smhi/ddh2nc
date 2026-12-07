@@ -152,9 +152,6 @@ def main_compute_run(_dir, _pattern, _article_list, _batchsize, _output,  _clien
         articles = [line.rstrip() for line in file]
     file_list, n_times = search_files(_dir, _pattern)
 
-    file_list = file_list[0:1000] # For testing
-    n_times = len(file_list)
-
     n_levels, n_domains = read_file_nd(file_list[0])
     nworker=len(_client.nthreads())
 

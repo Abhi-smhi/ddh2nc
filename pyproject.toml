@@ -9,12 +9,13 @@
       "xarray",
       "numpy",
       "zarr",
-      "ipywidgets",
       "jupyter",
       "ipykernel",
       "bokeh",
       "dask-labextension",
-      "matplotlib"
+      "matplotlib",
+      "graphviz",
+
   ]
 
 [tool.uv]

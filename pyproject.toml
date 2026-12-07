@@ -9,17 +9,14 @@
       "xarray",
       "numpy",
       "zarr",
-      "ipywidgets",
+      "jupyter",
+      "ipykernel",
       "bokeh",
-  #   "dask-labextension",
+      "dask-labextension",
+      "matplotlib",
+      "graphviz",
+
   ]
 
 [tool.uv]
 package = false             # just an environment, not a package to build
-
-[dependency-groups]
-dev = [
-    "ipykernel>=7.4.0",
-]
-
-

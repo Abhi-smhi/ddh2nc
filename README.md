@@ -30,10 +30,13 @@ source .venv/bin/activate
 ```
 ---
 
-## Configuration
+## Usage
 
 The notebook `ddh2zarr.ipynb` is used to launch the `Dask` task for parallel
 execution of `ddhr` and `lfalaf`.
+
+[Screencast From 2026-12-07 19-47-54.webm](https://github.com/user-attachments/assets/8e9acbbb-bf4f-4b33-993f-d88382526fe5)
+
 
 | Variable | Description |
 | :--- | :--- |
@@ -45,9 +48,9 @@ execution of `ddhr` and `lfalaf`.
 
 ---
 
-## Usage
+## Configuration
 
-1.  **Prepare your Article List:** Create a file (e.g., `ddh_article_list2`) listing the DDH variables you wish to extract:
+**Prepare your Article List:** Create a file (e.g., `ddh_article_list2`) listing the DDH variables you wish to extract:
     ```text
     PPP
     VUU0
